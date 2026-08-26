@@ -693,7 +693,9 @@ class EnterDeviceContextManagerLine(WrapperLine):
                 )
             else:
                 idx = self.device_idx
-            code.writeline(f"with {V.graph.device_ops.device_guard(idx)}:")
+            code.writeline(
+                f"with torch._C._DisableAutocast(), {V.graph.device_ops.device_guard(idx)}:"
+            )
             code.do_indent()
             code.writeline(V.graph.device_ops.set_device(idx))
 
@@ -2166,7 +2168,7 @@ class PythonWrapperCodegen(CodeGen):
                 else device_idx
             )
             self.kernel_autotune_calls.writeline(
-                f"with {V.graph.device_ops.device_guard(autotune_idx)}:"
+                f"with torch._C._DisableAutocast(), {V.graph.device_ops.device_guard(autotune_idx)}:"
             )
             self.kernel_autotune_calls.do_indent()
             if is_codegen_graph_partition_subgraph(self):
@@ -4284,7 +4286,7 @@ class PythonWrapperCodegen(CodeGen):
                 else device.index
             )
             self.kernel_autotune_calls.writeline(
-                f"with {V.graph.device_ops.device_guard(guard_idx)}:"
+                f"with torch._C._DisableAutocast(), {V.graph.device_ops.device_guard(guard_idx)}:"
             )
             self.kernel_autotune_calls.do_indent()
             self.kernel_autotune_calls.writeline(

@@ -3263,6 +3263,7 @@ def _codegen_compiled_backward(
     num_rng: int,
     num_tensors_no_vc_check: int | None,
     inputs_require_grad: bool,
+    disable_amp: bool = False,
 ) -> Callable[..., Any]:
     from .codegen import PySourceBuilder
 
@@ -3307,7 +3308,13 @@ def _codegen_compiled_backward(
 
         buf.writeline("def impl_fn(double_ctx=None):")
         with buf.indent():
-            buf.writeline("out = _impl_(_ctx_, all_args)")
+            if disable_amp:
+                buf.bind(_DisableAutocast_=torch._C._DisableAutocast)
+                buf.writeline("with _DisableAutocast_():")
+                with buf.indent():
+                    buf.writeline("out = _impl_(_ctx_, all_args)")
+            else:
+                buf.writeline("out = _impl_(_ctx_, all_args)")
             buf.writeline("return _epilogue_(out)")
 
         buf.writeline(
@@ -3400,6 +3407,7 @@ class _AOTDispatchAutogradFunctionFactory:
             rng_state.num_rng,
             fw_metadata.num_tensors_saved_with_no_vc_check,
             any(inp.requires_grad for inp in fw_metadata.input_info),
+            disable_amp,
         )
 
         # Codegen for CompiledFunction.forward: emit straight-line TensorAlias
